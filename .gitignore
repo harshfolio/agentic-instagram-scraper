@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.env
+data/
+output/
+*.db
+.sisyphus/
+skills/
+.DS_Store

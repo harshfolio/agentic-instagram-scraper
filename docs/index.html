@@ -1,0 +1,516 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Instagram Scout — Demo</title>
+    <meta name="description" content="Agentic Instagram scraper dashboard demo. Discover, extract, and analyze Instagram posts with AI vision." />
+    <style>
+      :root {
+        --bg: #111111;
+        --sidebar: #171717;
+        --surface: #1c1c1c;
+        --surface-alt: #202020;
+        --border: #2d2d2d;
+        --border-strong: #3a3a3a;
+        --text: #e6e0d6;
+        --muted: #9b9184;
+        --accent: #b48a62;
+        --accent-soft: #26211c;
+        --good: #82986f;
+        --warn: #aa8356;
+      }
+
+      * { box-sizing: border-box; }
+
+      html, body {
+        margin: 0;
+        min-height: 100%;
+        background: var(--bg);
+        color: var(--text);
+        font-family: "IBM Plex Sans", "Avenir Next", "Helvetica Neue", sans-serif;
+      }
+
+      body { overflow: auto; }
+      button, input, select { font: inherit; }
+      a { color: inherit; text-decoration: none; }
+
+      .app {
+        display: grid;
+        grid-template-columns: 248px minmax(0, 1fr);
+        min-height: 100vh;
+      }
+
+      .sidebar {
+        position: sticky;
+        top: 0;
+        align-self: start;
+        height: 100vh;
+        overflow: auto;
+        background: var(--sidebar);
+        border-right: 1px solid var(--border);
+        padding: 18px 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+      }
+
+      .sidebar-title { font-size: 15px; font-weight: 600; letter-spacing: 0.01em; }
+      .sidebar-group { display: grid; gap: 4px; }
+
+      .nav-button {
+        border: 1px solid transparent;
+        background: transparent;
+        color: var(--text);
+        text-align: left;
+        padding: 9px 10px;
+        border-radius: 8px;
+        cursor: pointer;
+      }
+
+      .nav-button:hover { background: var(--surface); }
+      .nav-button.is-active { background: var(--surface); border-color: var(--border-strong); }
+
+      .sidebar-note {
+        margin-top: auto;
+        border-top: 1px solid var(--border);
+        padding-top: 12px;
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.5;
+      }
+
+      .sidebar-note a { color: var(--accent); }
+
+      .main {
+        min-width: 0;
+        display: grid;
+        grid-template-rows: 52px auto;
+      }
+
+      .topbar {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 18px;
+        border-bottom: 1px solid var(--border);
+        background: var(--bg);
+      }
+
+      .topbar-title { font-size: 14px; font-weight: 600; }
+
+      .topbar-meta {
+        color: var(--muted);
+        font-size: 12px;
+        font-family: "IBM Plex Mono", "SFMono-Regular", Menlo, monospace;
+      }
+
+      .content { padding: 18px; display: grid; gap: 18px; }
+      .view { display: none; gap: 18px; }
+      .view.is-active { display: grid; }
+
+      .band { border: 1px solid var(--border); background: var(--surface); }
+
+      .band-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 10px 12px;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .band-title { font-size: 13px; font-weight: 600; }
+      .band-body { padding: 12px; }
+
+      .summary-strip {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        border: 1px solid var(--border);
+        background: var(--surface);
+      }
+
+      .summary-cell { padding: 10px 12px; border-right: 1px solid var(--border); }
+      .summary-cell:last-child { border-right: 0; }
+      .summary-label { color: var(--muted); font-size: 11px; margin-bottom: 5px; }
+      .summary-value { font-size: 16px; font-weight: 600; font-family: "IBM Plex Mono", "SFMono-Regular", Menlo, monospace; }
+
+      .split {
+        display: grid;
+        grid-template-columns: minmax(0, 1.25fr) minmax(320px, 0.75fr);
+        gap: 18px;
+      }
+
+      .stack { display: grid; gap: 18px; }
+      .table-wrap { overflow: auto; }
+
+      table { width: 100%; border-collapse: collapse; font-size: 13px; }
+
+      th, td {
+        text-align: left;
+        padding: 8px 10px;
+        border-bottom: 1px solid var(--border);
+        vertical-align: top;
+      }
+
+      th { color: var(--muted); font-weight: 500; }
+      tbody tr:hover { background: var(--surface-alt); }
+
+      .mono { font-family: "IBM Plex Mono", "SFMono-Regular", Menlo, monospace; }
+      .link { color: var(--accent); }
+      .empty { color: var(--muted); padding: 12px; }
+      .caption-snippet { color: var(--muted); margin-top: 4px; line-height: 1.45; }
+      .score { color: var(--good); }
+      .reason { color: var(--warn); font-size: 12px; }
+
+      .dense-list { display: grid; gap: 0; }
+      .dense-item { padding: 10px 12px; border-bottom: 1px solid var(--border); }
+      .dense-item:last-child { border-bottom: 0; }
+      .dense-title { font-size: 13px; font-weight: 600; }
+      .dense-meta { margin-top: 4px; color: var(--muted); font-size: 12px; line-height: 1.5; }
+
+      .bar-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 72px;
+        gap: 12px;
+        align-items: center;
+        padding: 8px 0;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .bar-row:last-child { border-bottom: 0; }
+      .bar-label { display: grid; gap: 6px; }
+      .bar-track { height: 6px; background: #141414; position: relative; }
+      .bar-fill { position: absolute; inset: 0 auto 0 0; background: var(--accent); }
+      .bar-value { text-align: right; color: var(--muted); font-size: 12px; font-family: "IBM Plex Mono", "SFMono-Regular", Menlo, monospace; }
+
+      .pattern-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+
+      .demo-banner {
+        background: var(--accent-soft);
+        border: 1px solid var(--accent);
+        border-radius: 8px;
+        padding: 12px 16px;
+        font-size: 13px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .demo-banner a {
+        color: var(--accent);
+        font-weight: 600;
+        white-space: nowrap;
+      }
+
+      @media (max-width: 1200px) {
+        .summary-strip, .split, .pattern-grid { grid-template-columns: 1fr; }
+      }
+
+      @media (max-width: 900px) {
+        .app { grid-template-columns: 220px minmax(0, 1fr); }
+      }
+
+      @media (max-width: 640px) {
+        .app { grid-template-columns: 1fr; }
+        .sidebar { display: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <aside class="sidebar">
+        <div class="sidebar-title">Instagram Scout</div>
+        <nav class="sidebar-group">
+          <button class="nav-button is-active" data-view="overview">Overview</button>
+          <button class="nav-button" data-view="feed">Benchmark Feed</button>
+          <button class="nav-button" data-view="accounts">Accounts</button>
+          <button class="nav-button" data-view="patterns">Patterns</button>
+        </nav>
+        <div class="sidebar-note">
+          Static demo with sample data<br />
+          <a href="https://github.com/harshfolio/agentic-instagram-scraper">View on GitHub &rarr;</a>
+        </div>
+      </aside>
+      <main class="main">
+        <div class="topbar">
+          <div class="topbar-title" id="topbar-title">Overview</div>
+          <div class="topbar-meta" id="topbar-meta">24 posts · 18 analyses · 5 accounts</div>
+        </div>
+        <div class="content">
+          <div class="demo-banner">
+            <span>This is a static demo with sample data. Run the scraper locally for live results.</span>
+            <a href="https://github.com/harshfolio/agentic-instagram-scraper">Get Started &rarr;</a>
+          </div>
+
+          <section class="view is-active" id="view-overview">
+            <div id="overview-summary"></div>
+            <div class="split">
+              <div class="stack">
+                <div class="band">
+                  <div class="band-header"><div class="band-title">Best benchmark posts</div></div>
+                  <div class="table-wrap" id="overview-top-posts"></div>
+                </div>
+              </div>
+              <div class="stack">
+                <div class="band">
+                  <div class="band-header"><div class="band-title">Benchmark leaders</div></div>
+                  <div class="table-wrap" id="overview-leaders"></div>
+                </div>
+                <div class="band">
+                  <div class="band-header"><div class="band-title">Run history</div></div>
+                  <div class="dense-list" id="overview-runs"></div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="view" id="view-feed">
+            <div class="band">
+              <div class="band-header"><div class="band-title">Benchmark feed</div></div>
+              <div class="table-wrap" id="feed-table"></div>
+            </div>
+          </section>
+
+          <section class="view" id="view-accounts">
+            <div class="band">
+              <div class="band-header"><div class="band-title">Tracked accounts</div></div>
+              <div class="table-wrap" id="accounts-table"></div>
+            </div>
+          </section>
+
+          <section class="view" id="view-patterns">
+            <div class="pattern-grid" id="patterns-grid"></div>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <script>
+      // ── Sample Data ───────────────────────────────────────────────────
+      const SAMPLE_POSTS = [
+        { shortcode: "CxA1b2c3d", handle: "brandone", post_url: "#", post_type: "carousel", caption: "New collection drop — swipe to see all 5 shades. Which one are you reaching for? 💄", likes: 28560, comments: 98, analysis_summary: "Product carousel with swipe-to-discover hook. High visual variety across slides.", hook_pattern: "Swipe to discover", category_topic: "Product launch", cta_strength: "Strong", creator_presence: "Brand only", follower_count: 450000, account_role: "benchmark", display_label: "Brand One", like_comment_ratio: 291.43, comment_to_like_pct: 0.34, engagement_per_1k_followers: 63.69, outlier_score: 4.21, outlier_reason: "High like breakout" },
+        { shortcode: "DxE4f5g6h", handle: "brandtwo", post_url: "#", post_type: "video", caption: "POV: You just found the perfect everyday moisturizer. Your skin will thank you later 🧴💙", likes: 1672, comments: 89, analysis_summary: "POV-style reel with relatable hook. Strong audience resonance in comments.", hook_pattern: "POV scenario", category_topic: "Skincare routine", cta_strength: "Soft", creator_presence: "Creator face", follower_count: 120000, account_role: "benchmark", display_label: "Brand Two", like_comment_ratio: 18.79, comment_to_like_pct: 5.32, engagement_per_1k_followers: 14.68, outlier_score: 2.85, outlier_reason: "High conversation depth" },
+        { shortcode: "FxG7h8i9j", handle: "brandthree", post_url: "#", post_type: "image", caption: "Send this to whoever needs to see this. Even if that person is you 😏 #selfcare", likes: 1332, comments: 39, analysis_summary: "Meme-style static with share bait hook. Broad appeal through humor.", hook_pattern: "Share bait", category_topic: "Memes & humor", cta_strength: "Implicit", creator_presence: "Brand only", follower_count: 890000, account_role: "benchmark", display_label: "Brand Three", like_comment_ratio: 34.15, comment_to_like_pct: 2.93, engagement_per_1k_followers: 1.54, outlier_score: 1.12, outlier_reason: "" },
+        { shortcode: "HxI0j1k2l", handle: "brandtwo", post_url: "#", post_type: "video", caption: "✨Insider trick ✨: For a more intense, luminous eyeshadow look, lightly mist your brush with setting spray before dipping into the shadow", likes: 908, comments: 41, analysis_summary: "Educational tip reel with clear before/after framing. Authority positioning through technique reveal.", hook_pattern: "Pro tip reveal", category_topic: "Makeup technique", cta_strength: "Moderate", creator_presence: "Hands only", follower_count: 120000, account_role: "benchmark", display_label: "Brand Two", like_comment_ratio: 22.15, comment_to_like_pct: 4.52, engagement_per_1k_followers: 7.91, outlier_score: 1.68, outlier_reason: "" },
+        { shortcode: "JxK3l4m5n", handle: "brandone", post_url: "#", post_type: "carousel", caption: "While the world slows down, you keep moving. Because when you're sun-protected, the fun doesn't have to stop. ☀️ Glow all summer long.", likes: 4200, comments: 156, analysis_summary: "Lifestyle carousel with aspiration hook. Summer campaign positioning with product integration.", hook_pattern: "Aspiration", category_topic: "Sun protection", cta_strength: "Strong", creator_presence: "Model", follower_count: 450000, account_role: "benchmark", display_label: "Brand One", like_comment_ratio: 26.92, comment_to_like_pct: 3.71, engagement_per_1k_followers: 9.68, outlier_score: 1.95, outlier_reason: "" },
+        { shortcode: "LxM6n7o8p", handle: "brandfour", post_url: "#", post_type: "video", caption: "3 steps to glass skin — save this for later 🪞✨ Step 1: Double cleanse. Step 2: Hydrating toner. Step 3: Barrier cream.", likes: 5620, comments: 210, analysis_summary: "Numbered listicle reel with save-bait CTA. High utility content drives saves and shares.", hook_pattern: "Save for later", category_topic: "Skincare routine", cta_strength: "Strong", creator_presence: "Creator face", follower_count: 380000, account_role: "benchmark", display_label: "Brand Four", like_comment_ratio: 26.76, comment_to_like_pct: 3.74, engagement_per_1k_followers: 15.34, outlier_score: 2.45, outlier_reason: "High engagement efficiency" },
+        { shortcode: "NxO9p0q1r", handle: "brandone", post_url: "#", post_type: "image", caption: "Happy Holi fam! 🎨🌈 Send this to a friend and remind them to use sunscreen before they step out. ☀️ Don't let the colors steal your glow.", likes: 1200, comments: 67, analysis_summary: "Festive topical post with share-bait hook. Ties product relevance to cultural moment.", hook_pattern: "Festive topical", category_topic: "Festive / seasonal", cta_strength: "Moderate", creator_presence: "Brand only", follower_count: 450000, account_role: "benchmark", display_label: "Brand One", like_comment_ratio: 17.91, comment_to_like_pct: 5.58, engagement_per_1k_followers: 2.82, outlier_score: 1.05, outlier_reason: "" },
+        { shortcode: "PxQ2r3s4t", handle: "brandfive", post_url: "#", post_type: "carousel", caption: "We asked 100 dermatologists one question: What's the #1 skincare mistake people make? Their unanimous answer might surprise you.", likes: 9800, comments: 342, analysis_summary: "Authority-backed curiosity hook carousel. Expert consensus framing drives high engagement.", hook_pattern: "Expert consensus", category_topic: "Skincare education", cta_strength: "Strong", creator_presence: "Brand only", follower_count: 210000, account_role: "benchmark", display_label: "Brand Five", like_comment_ratio: 28.65, comment_to_like_pct: 3.49, engagement_per_1k_followers: 48.29, outlier_score: 5.12, outlier_reason: "High engagement efficiency" }
+      ];
+
+      const SAMPLE_ACCOUNTS = [
+        { handle: "your_brand", display_label: "Your Brand", account_role: "owner", follower_count: 384600, posts_count: 0, analyzed_count: 0, category: "owner", bio: "Your brand bio goes here" },
+        { handle: "brandone", display_label: "Brand One", account_role: "benchmark", follower_count: 450000, posts_count: 12, analyzed_count: 10, category: "beauty-skincare", bio: "Premium skincare brand" },
+        { handle: "brandtwo", display_label: "Brand Two", account_role: "benchmark", follower_count: 120000, posts_count: 12, analyzed_count: 8, category: "beauty-retail", bio: "Beauty and wellness" },
+        { handle: "brandthree", display_label: "Brand Three", account_role: "benchmark", follower_count: 890000, posts_count: 12, analyzed_count: 12, category: "beauty-retail", bio: "Shop the latest trends" },
+        { handle: "brandfour", display_label: "Brand Four", account_role: "benchmark", follower_count: 380000, posts_count: 8, analyzed_count: 6, category: "beauty-skincare", bio: "Clean beauty, real results" },
+        { handle: "brandfive", display_label: "Brand Five", account_role: "benchmark", follower_count: 210000, posts_count: 4, analyzed_count: 4, category: "skincare-education", bio: "Dermatologist-backed skincare" }
+      ];
+
+      const SAMPLE_RUNS = [
+        { id: 3, status: "success", started_at: "2025-03-14T10:30:00Z", accounts_processed: 5, posts_discovered: 48, posts_extracted: 24, posts_analyzed: 18 },
+        { id: 2, status: "success", started_at: "2025-03-13T09:15:00Z", accounts_processed: 5, posts_discovered: 36, posts_extracted: 20, posts_analyzed: 14 },
+        { id: 1, status: "success", started_at: "2025-03-12T14:00:00Z", accounts_processed: 3, posts_discovered: 24, posts_extracted: 12, posts_analyzed: 8 }
+      ];
+
+      const SAMPLE_PATTERNS = {
+        hookPatterns: [
+          { label: "Swipe to discover", count: 6 },
+          { label: "POV scenario", count: 5 },
+          { label: "Save for later", count: 4 },
+          { label: "Share bait", count: 3 },
+          { label: "Pro tip reveal", count: 3 },
+          { label: "Expert consensus", count: 2 },
+          { label: "Aspiration", count: 1 }
+        ],
+        contentGoals: [
+          { label: "Brand awareness", count: 8 },
+          { label: "Engagement bait", count: 6 },
+          { label: "Product education", count: 5 },
+          { label: "Community building", count: 3 },
+          { label: "Sales conversion", count: 2 }
+        ],
+        categoryTopics: [
+          { label: "Skincare routine", count: 7 },
+          { label: "Product launch", count: 4 },
+          { label: "Makeup technique", count: 3 },
+          { label: "Memes & humor", count: 3 },
+          { label: "Festive / seasonal", count: 2 },
+          { label: "Skincare education", count: 2 },
+          { label: "Sun protection", count: 1 }
+        ],
+        ctaStrength: [
+          { label: "Strong", count: 10 },
+          { label: "Moderate", count: 6 },
+          { label: "Soft", count: 5 },
+          { label: "Implicit", count: 3 }
+        ]
+      };
+
+      // ── Utilities ─────────────────────────────────────────────────────
+
+      function escapeHtml(value) {
+        return String(value ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
+      }
+
+      function formatNumber(value, digits = 0) {
+        if (value === null || value === undefined || Number.isNaN(Number(value))) return '\u2014';
+        return new Intl.NumberFormat('en-IN', { maximumFractionDigits: digits, minimumFractionDigits: digits }).format(Number(value));
+      }
+
+      function formatRatio(value) {
+        return value === null || value === undefined ? '\u2014' : formatNumber(value, 2);
+      }
+
+      function formatDate(value) {
+        if (!value) return '\u2014';
+        const date = new Date(value);
+        return Number.isNaN(date.getTime()) ? '\u2014' : date.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
+      }
+
+      function truncate(value, length) {
+        if (!value) return '';
+        return value.length > length ? value.slice(0, length - 1) + '\u2026' : value;
+      }
+
+      // ── Navigation ────────────────────────────────────────────────────
+
+      function setActiveView(view) {
+        document.querySelectorAll('.nav-button').forEach(b => b.classList.toggle('is-active', b.dataset.view === view));
+        document.querySelectorAll('.view').forEach(s => s.classList.toggle('is-active', s.id === `view-${view}`));
+        const labels = { overview: 'Overview', feed: 'Benchmark Feed', accounts: 'Accounts', patterns: 'Patterns' };
+        document.getElementById('topbar-title').textContent = labels[view] || 'Instagram Scout';
+      }
+
+      // ── Renderers ─────────────────────────────────────────────────────
+
+      function renderOverview() {
+        const benchmarkPosts = SAMPLE_POSTS.filter(p => p.account_role === 'benchmark');
+        const avgLikes = Math.round(benchmarkPosts.reduce((s, p) => s + (p.likes || 0), 0) / benchmarkPosts.length);
+        const avgComments = Math.round(benchmarkPosts.reduce((s, p) => s + (p.comments || 0), 0) / benchmarkPosts.length);
+
+        document.getElementById('overview-summary').innerHTML = `
+          <div class="summary-strip">
+            <div class="summary-cell"><div class="summary-label">Owner</div><div class="summary-value">Your Brand</div></div>
+            <div class="summary-cell"><div class="summary-label">Owner followers</div><div class="summary-value mono">${formatNumber(384600)}</div></div>
+            <div class="summary-cell"><div class="summary-label">Benchmark accounts</div><div class="summary-value mono">5</div></div>
+            <div class="summary-cell"><div class="summary-label">Benchmark avg likes</div><div class="summary-value mono">${formatNumber(avgLikes)}</div></div>
+            <div class="summary-cell"><div class="summary-label">Benchmark avg comments</div><div class="summary-value mono">${formatNumber(avgComments)}</div></div>
+            <div class="summary-cell"><div class="summary-label">Analyzed posts</div><div class="summary-value mono">${formatNumber(18)}</div></div>
+          </div>`;
+
+        const topPosts = [...benchmarkPosts].sort((a, b) => (b.likes || 0) - (a.likes || 0)).slice(0, 6);
+        document.getElementById('overview-top-posts').innerHTML = `
+          <table>
+            <thead><tr><th>Post</th><th>Handle</th><th>Hook pattern</th><th class="mono">Likes</th><th class="mono">Comments</th><th class="mono">Eng / 1k</th></tr></thead>
+            <tbody>${topPosts.map(p => `
+              <tr>
+                <td><span class="link">${escapeHtml(p.shortcode)}</span><div class="caption-snippet">${escapeHtml(truncate(p.caption, 100))}</div></td>
+                <td class="mono">@${escapeHtml(p.handle)}</td>
+                <td>${escapeHtml(p.hook_pattern || '\u2014')}</td>
+                <td class="mono">${formatNumber(p.likes)}</td>
+                <td class="mono">${formatNumber(p.comments)}</td>
+                <td class="mono">${formatRatio(p.engagement_per_1k_followers)}</td>
+              </tr>`).join('')}
+            </tbody>
+          </table>`;
+
+        const leaders = SAMPLE_ACCOUNTS.filter(a => a.account_role === 'benchmark');
+        document.getElementById('overview-leaders').innerHTML = `
+          <table>
+            <thead><tr><th>Handle</th><th class="mono">Posts</th><th class="mono">Analyzed</th><th class="mono">Followers</th></tr></thead>
+            <tbody>${leaders.map(a => `
+              <tr>
+                <td>${escapeHtml(a.display_label)}</td>
+                <td class="mono">${formatNumber(a.posts_count)}</td>
+                <td class="mono">${formatNumber(a.analyzed_count)}</td>
+                <td class="mono">${formatNumber(a.follower_count)}</td>
+              </tr>`).join('')}
+            </tbody>
+          </table>`;
+
+        document.getElementById('overview-runs').innerHTML = SAMPLE_RUNS.map(r => `
+          <div class="dense-item">
+            <div class="dense-title">Run ${r.id} \u00b7 ${escapeHtml(r.status)}</div>
+            <div class="dense-meta mono">${formatDate(r.started_at)} \u00b7 accounts ${r.accounts_processed} \u00b7 discovered ${r.posts_discovered} \u00b7 extracted ${r.posts_extracted} \u00b7 analyzed ${r.posts_analyzed}</div>
+          </div>`).join('');
+      }
+
+      function renderFeed() {
+        document.getElementById('feed-table').innerHTML = `
+          <table>
+            <thead><tr><th>Handle</th><th>Format</th><th>Hook</th><th>Topic</th><th>CTA</th><th class="mono">Likes</th><th class="mono">Comments</th><th class="mono">Eng / 1k</th><th class="mono">Outlier</th><th>Summary</th></tr></thead>
+            <tbody>${SAMPLE_POSTS.map(p => `
+              <tr>
+                <td class="mono">@${escapeHtml(p.handle)}</td>
+                <td>${escapeHtml(p.post_type)}</td>
+                <td>${escapeHtml(p.hook_pattern || '\u2014')}</td>
+                <td>${escapeHtml(p.category_topic || '\u2014')}</td>
+                <td>${escapeHtml(p.cta_strength || '\u2014')}</td>
+                <td class="mono">${formatNumber(p.likes)}</td>
+                <td class="mono">${formatNumber(p.comments)}</td>
+                <td class="mono">${formatRatio(p.engagement_per_1k_followers)}</td>
+                <td><div class="score mono">${formatRatio(p.outlier_score)}</div><div class="reason">${escapeHtml(p.outlier_reason || '')}</div></td>
+                <td><div>${escapeHtml(truncate(p.analysis_summary, 140))}</div><div class="caption-snippet">${escapeHtml(truncate(p.caption, 100))}</div></td>
+              </tr>`).join('')}
+            </tbody>
+          </table>`;
+      }
+
+      function renderAccounts() {
+        document.getElementById('accounts-table').innerHTML = `
+          <table>
+            <thead><tr><th>Label</th><th>Role</th><th>Handle</th><th class="mono">Followers</th><th class="mono">Posts</th><th class="mono">Analyzed</th><th>Category</th></tr></thead>
+            <tbody>${SAMPLE_ACCOUNTS.map(a => `
+              <tr>
+                <td>${escapeHtml(a.display_label)}</td>
+                <td style="color:${a.account_role === 'owner' ? 'var(--accent)' : 'var(--muted)'}">[${escapeHtml(a.account_role)}]</td>
+                <td class="mono">@${escapeHtml(a.handle)}</td>
+                <td class="mono">${formatNumber(a.follower_count)}</td>
+                <td class="mono">${formatNumber(a.posts_count)}</td>
+                <td class="mono">${formatNumber(a.analyzed_count)}</td>
+                <td>${escapeHtml(a.category || '\u2014')}</td>
+              </tr>`).join('')}
+            </tbody>
+          </table>`;
+      }
+
+      function renderPatternPanel(title, rows) {
+        const max = Math.max(...rows.map(r => Number(r.count) || 0), 0);
+        return `
+          <div class="band">
+            <div class="band-header"><div class="band-title">${escapeHtml(title)}</div></div>
+            <div class="band-body">
+              ${rows.map(r => {
+                const count = Number(r.count) || 0;
+                const width = max > 0 ? Math.max(6, Math.round((count / max) * 100)) : 0;
+                return `<div class="bar-row"><div class="bar-label"><div>${escapeHtml(r.label || '\u2014')}</div><div class="bar-track"><div class="bar-fill" style="width:${width}%"></div></div></div><div class="bar-value">${formatNumber(count)}</div></div>`;
+              }).join('')}
+            </div>
+          </div>`;
+      }
+
+      function renderPatterns() {
+        document.getElementById('patterns-grid').innerHTML = [
+          renderPatternPanel('Hook patterns', SAMPLE_PATTERNS.hookPatterns),
+          renderPatternPanel('Content goals', SAMPLE_PATTERNS.contentGoals),
+          renderPatternPanel('Category topics', SAMPLE_PATTERNS.categoryTopics),
+          renderPatternPanel('CTA strength', SAMPLE_PATTERNS.ctaStrength)
+        ].join('');
+      }
+
+      // ── Bootstrap ─────────────────────────────────────────────────────
+
+      document.querySelectorAll('.nav-button').forEach(b => b.addEventListener('click', () => setActiveView(b.dataset.view)));
+      renderOverview();
+      renderFeed();
+      renderAccounts();
+      renderPatterns();
+    </script>
+  </body>
+</html>

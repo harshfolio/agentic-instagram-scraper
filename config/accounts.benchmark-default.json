@@ -1,0 +1,32 @@
+{
+  "ownerAccount": {
+    "handle": "your_brand",
+    "label": "Your Brand",
+    "role": "owner",
+    "category": "owner",
+    "notes": "Primary owner account for owner-vs-benchmark comparisons."
+  },
+  "benchmarkAccounts": [
+    {
+      "handle": "instagram",
+      "label": "Instagram",
+      "role": "benchmark",
+      "category": "social-platform",
+      "notes": "Example benchmark account — replace with your competitors."
+    },
+    {
+      "handle": "nike",
+      "label": "Nike",
+      "role": "benchmark",
+      "category": "sports-lifestyle",
+      "notes": "Example benchmark account — replace with your competitors."
+    },
+    {
+      "handle": "netflix",
+      "label": "Netflix",
+      "role": "benchmark",
+      "category": "entertainment",
+      "notes": "Example benchmark account — replace with your competitors."
+    }
+  ]
+}

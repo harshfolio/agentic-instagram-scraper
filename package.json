@@ -1,0 +1,36 @@
+{
+  "name": "agentic-instagram-scraper",
+  "version": "0.1.0",
+  "description": "Agentic Instagram scraper with Playwright extraction, OpenAI vision analysis, SQLite storage, and a local dashboard UI.",
+  "private": false,
+  "license": "MIT",
+  "bin": {
+    "instagram-scout": "./dist/src/cli/index.js"
+  },
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "tsx --test test/**/*.test.ts",
+    "spike": "tsx src/spike.ts",
+    "scout": "tsx src/cli/index.ts scout",
+    "analyze": "tsx src/cli/index.ts analyze",
+    "serve": "tsx src/cli/index.ts serve",
+    "doctor": "tsx src/cli/index.ts doctor"
+  },
+  "dependencies": {
+    "better-sqlite3": "^12.8.0",
+    "dotenv": "^16.5.0",
+    "google-auth-library": "^9.15.1",
+    "google-spreadsheet": "^4.1.4",
+    "openai": "^6.1.0",
+    "playwright": "^1.58.2",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^7.6.13",
+    "@types/node": "^24.0.0",
+    "tsx": "^4.20.0",
+    "typescript": "^5.8.3"
+  }
+}

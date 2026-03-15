@@ -1,0 +1,793 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Instagram Scout</title>
+    <style>
+      :root {
+        --bg: #111111;
+        --sidebar: #171717;
+        --surface: #1c1c1c;
+        --surface-alt: #202020;
+        --border: #2d2d2d;
+        --border-strong: #3a3a3a;
+        --text: #e6e0d6;
+        --muted: #9b9184;
+        --accent: #b48a62;
+        --accent-soft: #26211c;
+        --good: #82986f;
+        --warn: #aa8356;
+      }
+
+      * { box-sizing: border-box; }
+
+      html, body {
+        margin: 0;
+        min-height: 100%;
+        background: var(--bg);
+        color: var(--text);
+        font-family: "IBM Plex Sans", "Avenir Next", "Helvetica Neue", sans-serif;
+      }
+
+      body {
+        overflow: auto;
+      }
+
+      button, input, select { font: inherit; }
+      a { color: inherit; text-decoration: none; }
+
+      .app {
+        display: grid;
+        grid-template-columns: 248px minmax(0, 1fr);
+        min-height: 100vh;
+      }
+
+      .sidebar {
+        position: sticky;
+        top: 0;
+        align-self: start;
+        height: 100vh;
+        overflow: auto;
+        background: var(--sidebar);
+        border-right: 1px solid var(--border);
+        padding: 18px 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+      }
+
+      .sidebar-title {
+        font-size: 15px;
+        font-weight: 600;
+        letter-spacing: 0.01em;
+      }
+
+      .sidebar-group {
+        display: grid;
+        gap: 4px;
+      }
+
+      .nav-button {
+        border: 1px solid transparent;
+        background: transparent;
+        color: var(--text);
+        text-align: left;
+        padding: 9px 10px;
+        border-radius: 8px;
+        cursor: pointer;
+      }
+
+      .nav-button:hover { background: var(--surface); }
+      .nav-button.is-active { background: var(--surface); border-color: var(--border-strong); }
+
+      .sidebar-note {
+        margin-top: auto;
+        border-top: 1px solid var(--border);
+        padding-top: 12px;
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.5;
+      }
+
+      .main {
+        min-width: 0;
+        display: grid;
+        grid-template-rows: 52px auto;
+      }
+
+      .topbar {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 18px;
+        border-bottom: 1px solid var(--border);
+        background: var(--bg);
+      }
+
+      .topbar-title {
+        font-size: 14px;
+        font-weight: 600;
+      }
+
+      .topbar-meta {
+        color: var(--muted);
+        font-size: 12px;
+        font-family: "IBM Plex Mono", "SFMono-Regular", Menlo, monospace;
+      }
+
+      .content {
+        padding: 18px;
+        display: grid;
+        gap: 18px;
+      }
+
+      .view { display: none; gap: 18px; }
+      .view.is-active { display: grid; }
+
+      .band {
+        border: 1px solid var(--border);
+        background: var(--surface);
+      }
+
+      .band-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 10px 12px;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .band-title {
+        font-size: 13px;
+        font-weight: 600;
+      }
+
+      .band-body { padding: 12px; }
+
+      .summary-strip {
+        display: grid;
+        grid-template-columns: repeat(8, minmax(0, 1fr));
+        border: 1px solid var(--border);
+        background: var(--surface);
+      }
+
+      .summary-cell {
+        padding: 10px 12px;
+        border-right: 1px solid var(--border);
+      }
+
+      .summary-cell:last-child { border-right: 0; }
+      .summary-label { color: var(--muted); font-size: 11px; margin-bottom: 5px; }
+      .summary-value { font-size: 16px; font-weight: 600; font-family: "IBM Plex Mono", "SFMono-Regular", Menlo, monospace; }
+
+      .split {
+        display: grid;
+        grid-template-columns: minmax(0, 1.25fr) minmax(320px, 0.75fr);
+        gap: 18px;
+      }
+
+      .stack { display: grid; gap: 18px; }
+      .table-wrap { overflow: auto; }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+      }
+
+      th, td {
+        text-align: left;
+        padding: 8px 10px;
+        border-bottom: 1px solid var(--border);
+        vertical-align: top;
+      }
+
+      th { color: var(--muted); font-weight: 500; }
+      tbody tr:hover { background: var(--surface-alt); }
+
+      .mono { font-family: "IBM Plex Mono", "SFMono-Regular", Menlo, monospace; }
+      .role-owner { color: var(--accent); }
+      .role-benchmark { color: var(--muted); }
+
+      .toolbar {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+
+      .field {
+        border: 1px solid var(--border-strong);
+        background: #141414;
+        color: var(--text);
+        padding: 8px 10px;
+        border-radius: 8px;
+        min-width: 180px;
+      }
+
+      .field:focus {
+        outline: 1px solid var(--accent);
+        border-color: var(--accent);
+      }
+
+      .dense-list { display: grid; gap: 0; }
+      .dense-item { padding: 10px 12px; border-bottom: 1px solid var(--border); }
+      .dense-item:last-child { border-bottom: 0; }
+      .dense-title { font-size: 13px; font-weight: 600; }
+      .dense-meta { margin-top: 4px; color: var(--muted); font-size: 12px; line-height: 1.5; }
+      .caption-snippet { color: var(--muted); margin-top: 4px; line-height: 1.45; }
+      .link { color: var(--accent); }
+      .empty { color: var(--muted); padding: 12px; }
+
+      .pattern-grid,
+      .outlier-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 18px;
+      }
+
+      .bar-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 72px;
+        gap: 12px;
+        align-items: center;
+        padding: 8px 0;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .bar-row:last-child { border-bottom: 0; }
+      .bar-label { display: grid; gap: 6px; }
+      .bar-track { height: 6px; background: #141414; position: relative; }
+      .bar-fill { position: absolute; inset: 0 auto 0 0; background: var(--accent); }
+      .bar-value { text-align: right; color: var(--muted); font-size: 12px; font-family: "IBM Plex Mono", "SFMono-Regular", Menlo, monospace; }
+
+      .metric-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        margin-right: 10px;
+        color: var(--muted);
+        font-size: 12px;
+        font-family: "IBM Plex Mono", "SFMono-Regular", Menlo, monospace;
+      }
+
+      .metric-chip strong {
+        color: var(--text);
+        font-weight: 600;
+      }
+
+      .score {
+        color: var(--good);
+      }
+
+      .reason {
+        color: var(--warn);
+        font-size: 12px;
+      }
+
+      @media (max-width: 1200px) {
+        .summary-strip,
+        .split,
+        .pattern-grid,
+        .outlier-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      @media (max-width: 900px) {
+        .app {
+          grid-template-columns: 220px minmax(0, 1fr);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <aside class="sidebar">
+        <div class="sidebar-title">Instagram Scout</div>
+        <nav class="sidebar-group">
+          <button class="nav-button is-active" data-view="overview">Overview</button>
+          <button class="nav-button" data-view="feed">Benchmark Feed</button>
+          <button class="nav-button" data-view="outliers">Outliers</button>
+          <button class="nav-button" data-view="accounts">Accounts</button>
+          <button class="nav-button" data-view="patterns">Patterns</button>
+        </nav>
+        <div class="sidebar-note" id="sidebar-note">Data-first workspace</div>
+      </aside>
+      <main class="main">
+        <div class="topbar">
+          <div class="topbar-title" id="topbar-title">Overview</div>
+          <div class="topbar-meta" id="topbar-meta">Loading</div>
+        </div>
+        <div class="content">
+          <section class="view is-active" id="view-overview">
+            <div id="overview-summary"></div>
+            <div class="split">
+              <div class="stack">
+                <div class="band">
+                  <div class="band-header">
+                    <div class="band-title">Best benchmark posts</div>
+                  </div>
+                  <div class="table-wrap" id="overview-top-posts"></div>
+                </div>
+                <div class="band">
+                  <div class="band-header">
+                    <div class="band-title">Outlier content</div>
+                  </div>
+                  <div class="table-wrap" id="overview-outliers"></div>
+                </div>
+              </div>
+              <div class="stack">
+                <div class="band">
+                  <div class="band-header">
+                    <div class="band-title">Benchmark leaders</div>
+                  </div>
+                  <div class="table-wrap" id="overview-leaders"></div>
+                </div>
+                <div class="band">
+                  <div class="band-header">
+                    <div class="band-title">Run history</div>
+                  </div>
+                  <div class="dense-list" id="overview-runs"></div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="view" id="view-feed">
+            <div class="band">
+              <div class="band-header">
+                <div class="band-title">Benchmark feed</div>
+              </div>
+              <div class="band-body">
+                <div class="toolbar">
+                  <input class="field" id="feed-search" type="search" placeholder="Search caption, hook, topic" />
+                  <select class="field" id="feed-handle-filter"></select>
+                  <select class="field" id="feed-type-filter">
+                    <option value="all">All formats</option>
+                    <option value="video">Video</option>
+                    <option value="carousel">Carousel</option>
+                    <option value="image">Image</option>
+                  </select>
+                </div>
+              </div>
+              <div class="table-wrap" id="feed-table"></div>
+            </div>
+          </section>
+
+          <section class="view" id="view-outliers">
+            <div class="outlier-grid">
+              <div class="band">
+                <div class="band-header"><div class="band-title">Strongest conversation</div></div>
+                <div class="table-wrap" id="outliers-conversation"></div>
+              </div>
+              <div class="band">
+                <div class="band-header"><div class="band-title">Strongest efficiency</div></div>
+                <div class="table-wrap" id="outliers-efficiency"></div>
+              </div>
+              <div class="band" style="grid-column: 1 / -1;">
+                <div class="band-header"><div class="band-title">Account-relative outliers</div></div>
+                <div class="table-wrap" id="outliers-score"></div>
+              </div>
+            </div>
+          </section>
+
+          <section class="view" id="view-accounts">
+            <div class="band">
+              <div class="band-header">
+                <div class="band-title">Tracked accounts</div>
+              </div>
+              <div class="table-wrap" id="accounts-table"></div>
+            </div>
+          </section>
+
+          <section class="view" id="view-patterns">
+            <div class="pattern-grid" id="patterns-grid"></div>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <script>
+      const state = {
+        overview: null,
+        feed: [],
+        accounts: [],
+        patterns: null,
+        outliers: null,
+        activeView: 'overview'
+      };
+
+      async function loadJson(path) {
+        const response = await fetch(path);
+        return response.json();
+      }
+
+      function escapeHtml(value) {
+        return String(value ?? '')
+          .replaceAll('&', '&amp;')
+          .replaceAll('<', '&lt;')
+          .replaceAll('>', '&gt;')
+          .replaceAll('"', '&quot;')
+          .replaceAll("'", '&#39;');
+      }
+
+      function formatNumber(value, digits = 0) {
+        if (value === null || value === undefined || Number.isNaN(Number(value))) {
+          return '—';
+        }
+        return new Intl.NumberFormat('en-IN', { maximumFractionDigits: digits, minimumFractionDigits: digits }).format(Number(value));
+      }
+
+      function formatRatio(value) {
+        return value === null || value === undefined ? '—' : formatNumber(value, 2);
+      }
+
+      function formatDate(value) {
+        if (!value) {
+          return '—';
+        }
+        const date = new Date(value);
+        if (Number.isNaN(date.getTime())) {
+          return '—';
+        }
+        return date.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
+      }
+
+      function truncate(value, length) {
+        if (!value) {
+          return '';
+        }
+        return value.length > length ? `${value.slice(0, length - 1)}…` : value;
+      }
+
+      function setActiveView(view) {
+        state.activeView = view;
+        document.querySelectorAll('.nav-button').forEach((button) => {
+          button.classList.toggle('is-active', button.dataset.view === view);
+        });
+        document.querySelectorAll('.view').forEach((section) => {
+          section.classList.toggle('is-active', section.id === `view-${view}`);
+        });
+        const labels = {
+          overview: 'Overview',
+          feed: 'Benchmark Feed',
+          outliers: 'Outliers',
+          accounts: 'Accounts',
+          patterns: 'Patterns'
+        };
+        document.getElementById('topbar-title').textContent = labels[view] || 'Instagram Scout';
+      }
+
+      function renderOverview() {
+        const overview = state.overview;
+        if (!overview) return;
+
+        const summary = overview.summary?.counts || {};
+        const owner = overview.ownerAccount || {};
+        const ownerAgg = overview.ownerAggregate || {};
+        const benchmark = overview.benchmarkAggregate || {};
+
+        document.getElementById('overview-summary').innerHTML = `
+          <div class="summary-strip">
+            <div class="summary-cell"><div class="summary-label">Owner</div><div class="summary-value">${escapeHtml(owner.display_label || '—')}</div></div>
+            <div class="summary-cell"><div class="summary-label">Owner followers</div><div class="summary-value mono">${formatNumber(owner.follower_count)}</div></div>
+            <div class="summary-cell"><div class="summary-label">Owner avg likes</div><div class="summary-value mono">${formatNumber(ownerAgg.avg_likes)}</div></div>
+            <div class="summary-cell"><div class="summary-label">Owner L/C ratio</div><div class="summary-value mono">${formatRatio(ownerAgg.avg_like_comment_ratio)}</div></div>
+            <div class="summary-cell"><div class="summary-label">Benchmark avg likes</div><div class="summary-value mono">${formatNumber(benchmark.avg_likes)}</div></div>
+            <div class="summary-cell"><div class="summary-label">Benchmark L/C ratio</div><div class="summary-value mono">${formatRatio(benchmark.avg_like_comment_ratio)}</div></div>
+            <div class="summary-cell"><div class="summary-label">Benchmark eng / 1k</div><div class="summary-value mono">${formatRatio(benchmark.avg_engagement_per_1k_followers)}</div></div>
+            <div class="summary-cell"><div class="summary-label">Analyzed posts</div><div class="summary-value mono">${formatNumber(summary.analysis_count)}</div></div>
+          </div>
+        `;
+
+        const topPosts = overview.topBenchmarkPosts || [];
+        document.getElementById('overview-top-posts').innerHTML = buildPostTable(topPosts, true);
+
+        const outliers = overview.outlierPosts || [];
+        document.getElementById('overview-outliers').innerHTML = buildPostTable(outliers, false, true);
+
+        const leaders = overview.accountLeaders || [];
+        document.getElementById('overview-leaders').innerHTML = `
+          <table>
+            <thead>
+              <tr>
+                <th>Handle</th>
+                <th class="mono">Posts</th>
+                <th class="mono">Avg likes</th>
+                <th class="mono">Avg comments</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${leaders.map((account) => `
+                <tr>
+                  <td>${escapeHtml(account.display_label || account.handle)}</td>
+                  <td class="mono">${formatNumber(account.posts_count)}</td>
+                  <td class="mono">${formatNumber(account.avg_likes)}</td>
+                  <td class="mono">${formatNumber(account.avg_comments)}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        `;
+
+        const recentRuns = overview.summary?.recentRuns || [];
+        document.getElementById('overview-runs').innerHTML = recentRuns.map((run) => `
+          <div class="dense-item">
+            <div class="dense-title">Run ${escapeHtml(run.id)} · ${escapeHtml(run.status)}</div>
+            <div class="dense-meta mono">${formatDate(run.started_at)} · accounts ${formatNumber(run.accounts_processed)} · discovered ${formatNumber(run.posts_discovered)} · extracted ${formatNumber(run.posts_extracted)} · analyzed ${formatNumber(run.posts_analyzed)}</div>
+          </div>
+        `).join('');
+      }
+
+      function buildPostTable(posts, compact = false, showOutlier = false) {
+        return `
+          <table>
+            <thead>
+              <tr>
+                <th>Post</th>
+                <th>Handle</th>
+                <th>Hook pattern</th>
+                <th class="mono">Likes</th>
+                <th class="mono">Comments</th>
+                <th class="mono">L/C</th>
+                <th class="mono">Eng / 1k</th>
+                ${showOutlier ? '<th class="mono">Outlier</th>' : ''}
+              </tr>
+            </thead>
+            <tbody>
+              ${posts.map((post) => `
+                <tr>
+                  <td>
+                    <a class="link" href="${escapeHtml(post.post_url)}" target="_blank" rel="noreferrer">${escapeHtml(post.shortcode)}</a>
+                    <div class="caption-snippet">${escapeHtml(truncate(post.analysis_summary || post.summary || post.caption || '', compact ? 100 : 140))}</div>
+                  </td>
+                  <td class="mono">@${escapeHtml(post.handle)}</td>
+                  <td>${escapeHtml(post.hook_pattern || '—')}</td>
+                  <td class="mono">${formatNumber(post.likes)}</td>
+                  <td class="mono">${formatNumber(post.comments)}</td>
+                  <td class="mono">${formatRatio(post.like_comment_ratio)}</td>
+                  <td class="mono">${formatRatio(post.engagement_per_1k_followers)}</td>
+                  ${showOutlier ? `<td><div class="score mono">${formatRatio(post.outlier_score)}</div><div class="reason">${escapeHtml(post.outlier_reason || '')}</div></td>` : ''}
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        `;
+      }
+
+      function renderFeed() {
+        const search = document.getElementById('feed-search').value.trim().toLowerCase();
+        const handleFilter = document.getElementById('feed-handle-filter').value;
+        const typeFilter = document.getElementById('feed-type-filter').value;
+        const filtered = state.feed.filter((post) => {
+          if (handleFilter !== 'all' && post.handle !== handleFilter) return false;
+          if (typeFilter !== 'all' && post.post_type !== typeFilter) return false;
+          if (!search) return true;
+          const haystack = [
+            post.handle,
+            post.caption,
+            post.analysis_summary,
+            post.hook_pattern,
+            post.category_topic,
+            post.creator_presence,
+            ...(post.benchmark_tags || [])
+          ].join(' ').toLowerCase();
+          return haystack.includes(search);
+        });
+
+        document.getElementById('feed-table').innerHTML = `
+          <table>
+            <thead>
+              <tr>
+                <th>Posted</th>
+                <th>Handle</th>
+                <th>Format</th>
+                <th>Hook pattern</th>
+                <th>Topic</th>
+                <th>CTA strength</th>
+                <th class="mono">Likes</th>
+                <th class="mono">Comments</th>
+                <th class="mono">L/C</th>
+                <th class="mono">Comment %</th>
+                <th class="mono">Eng / 1k</th>
+                <th class="mono">Outlier</th>
+                <th>Summary</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${filtered.map((post) => `
+                <tr>
+                  <td class="mono">${formatDate(post.posted_at)}</td>
+                  <td><a class="link" href="${escapeHtml(post.post_url)}" target="_blank" rel="noreferrer">@${escapeHtml(post.handle)}</a></td>
+                  <td>${escapeHtml(post.post_type)}</td>
+                  <td>${escapeHtml(post.hook_pattern || '—')}</td>
+                  <td>${escapeHtml(post.category_topic || '—')}</td>
+                  <td>${escapeHtml(post.cta_strength || '—')}</td>
+                  <td class="mono">${formatNumber(post.likes)}</td>
+                  <td class="mono">${formatNumber(post.comments)}</td>
+                  <td class="mono">${formatRatio(post.like_comment_ratio)}</td>
+                  <td class="mono">${formatRatio(post.comment_to_like_pct)}</td>
+                  <td class="mono">${formatRatio(post.engagement_per_1k_followers)}</td>
+                  <td><div class="score mono">${formatRatio(post.outlier_score)}</div><div class="reason">${escapeHtml(post.outlier_reason || '')}</div></td>
+                  <td>
+                    <div>${escapeHtml(truncate(post.analysis_summary || '', 160))}</div>
+                    <div class="caption-snippet">${escapeHtml(truncate(post.caption || '', 120))}</div>
+                  </td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        `;
+      }
+
+      function renderOutliers() {
+        const outliers = state.outliers || {};
+        document.getElementById('outliers-conversation').innerHTML = buildOutlierTable(outliers.strongestConversation || [], 'comment_to_like_pct');
+        document.getElementById('outliers-efficiency').innerHTML = buildOutlierTable(outliers.strongestEfficiency || [], 'engagement_per_1k_followers');
+        document.getElementById('outliers-score').innerHTML = buildOutlierTable(outliers.strongestOutliers || [], 'outlier_score', true);
+      }
+
+      function buildOutlierTable(rows, metricKey, includeReason = false) {
+        const labelMap = {
+          comment_to_like_pct: 'Comment %',
+          engagement_per_1k_followers: 'Eng / 1k',
+          outlier_score: 'Outlier'
+        };
+
+        return `
+          <table>
+            <thead>
+              <tr>
+                <th>Post</th>
+                <th>Handle</th>
+                <th class="mono">${labelMap[metricKey] || 'Metric'}</th>
+                ${includeReason ? '<th>Reason</th>' : ''}
+                <th>Summary</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rows.map((post) => `
+                <tr>
+                  <td><a class="link" href="${escapeHtml(post.post_url)}" target="_blank" rel="noreferrer">${escapeHtml(post.shortcode)}</a></td>
+                  <td class="mono">@${escapeHtml(post.handle)}</td>
+                  <td class="mono">${formatRatio(post[metricKey])}</td>
+                  ${includeReason ? `<td class="reason">${escapeHtml(post.outlier_reason || '—')}</td>` : ''}
+                  <td>${escapeHtml(truncate(post.analysis_summary || post.caption || '', 120))}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        `;
+      }
+
+      function renderAccounts() {
+        document.getElementById('accounts-table').innerHTML = `
+          <table>
+            <thead>
+              <tr>
+                <th>Label</th>
+                <th>Role</th>
+                <th>Handle</th>
+                <th class="mono">Followers</th>
+                <th class="mono">Posts</th>
+                <th class="mono">Analyzed</th>
+                <th>Category</th>
+                <th>Latest bio snapshot</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${state.accounts.map((account) => `
+                <tr>
+                  <td>${escapeHtml(account.display_label)}</td>
+                  <td class="${account.account_role === 'owner' ? 'role-owner' : 'role-benchmark'}">[${escapeHtml(account.account_role)}]</td>
+                  <td class="mono">@${escapeHtml(account.handle)}</td>
+                  <td class="mono">${formatNumber(account.follower_count)}</td>
+                  <td class="mono">${formatNumber(account.posts_count)}</td>
+                  <td class="mono">${formatNumber(account.analyzed_count)}</td>
+                  <td>${escapeHtml(account.category || '—')}</td>
+                  <td class="caption-snippet">${escapeHtml(truncate(account.bio || '', 140))}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        `;
+      }
+
+      function renderPatternPanel(title, rows) {
+        const max = Math.max(...rows.map((row) => Number(row.count) || 0), 0);
+        return `
+          <div class="band">
+            <div class="band-header"><div class="band-title">${escapeHtml(title)}</div></div>
+            <div class="band-body">
+              ${rows.length === 0 ? '<div class="empty">No data</div>' : rows.map((row) => {
+                const count = Number(row.count) || 0;
+                const width = max > 0 ? Math.max(6, Math.round((count / max) * 100)) : 0;
+                return `
+                  <div class="bar-row">
+                    <div class="bar-label">
+                      <div>${escapeHtml(row.label || '—')}</div>
+                      <div class="bar-track"><div class="bar-fill" style="width:${width}%"></div></div>
+                    </div>
+                    <div class="bar-value">${formatNumber(count)}</div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      function renderPatterns() {
+        const patterns = state.patterns || {};
+        document.getElementById('patterns-grid').innerHTML = [
+          renderPatternPanel('Hook patterns', patterns.hookPatterns || []),
+          renderPatternPanel('Content goals', patterns.contentGoals || []),
+          renderPatternPanel('Category topics', patterns.categoryTopics || []),
+          renderPatternPanel('Creator presence', patterns.creatorPresence || []),
+          renderPatternPanel('Format detail', patterns.formatDetails || []),
+          renderPatternPanel('CTA strength', patterns.ctaStrength || [])
+        ].join('');
+      }
+
+      function hydrateHandleFilter() {
+        const select = document.getElementById('feed-handle-filter');
+        const handles = [...new Set(state.feed.map((post) => post.handle))].sort();
+        select.innerHTML = ['<option value="all">All handles</option>']
+          .concat(handles.map((handle) => `<option value="${escapeHtml(handle)}">@${escapeHtml(handle)}</option>`))
+          .join('');
+      }
+
+      function wireNavigation() {
+        document.querySelectorAll('.nav-button').forEach((button) => {
+          button.addEventListener('click', () => setActiveView(button.dataset.view));
+        });
+      }
+
+      function wireFeedFilters() {
+        ['feed-search', 'feed-handle-filter', 'feed-type-filter'].forEach((id) => {
+          document.getElementById(id).addEventListener('input', renderFeed);
+          document.getElementById(id).addEventListener('change', renderFeed);
+        });
+      }
+
+      async function bootstrap() {
+        const [overview, feed, accounts, patterns, outliers] = await Promise.all([
+          loadJson('/api/overview'),
+          loadJson('/api/feed'),
+          loadJson('/api/accounts'),
+          loadJson('/api/patterns'),
+          loadJson('/api/outliers')
+        ]);
+
+        state.overview = overview;
+        state.feed = feed;
+        state.accounts = accounts;
+        state.patterns = patterns;
+        state.outliers = outliers;
+
+        const counts = overview.summary?.counts || {};
+        document.getElementById('topbar-meta').textContent = `${formatNumber(counts.posts_count)} posts · ${formatNumber(counts.analysis_count)} analyses · ${formatNumber(counts.accounts_count)} accounts`;
+        document.getElementById('sidebar-note').textContent = `${formatNumber(counts.posts_count)} posts in workspace`;
+
+        renderOverview();
+        hydrateHandleFilter();
+        renderFeed();
+        renderOutliers();
+        renderAccounts();
+        renderPatterns();
+        wireNavigation();
+        wireFeedFilters();
+      }
+
+      bootstrap().catch((error) => {
+        document.body.innerHTML = `<pre style="padding:16px;color:#e6e0d6;background:#111111;">${escapeHtml(error.message)}</pre>`;
+      });
+    </script>
+  </body>
+</html>
